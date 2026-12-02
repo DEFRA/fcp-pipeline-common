@@ -90,6 +90,7 @@ module storageModule 'modules/storage_account.bicep' = [
       targetEnvironment: targetEnvironment
       environmentDescription: environmentDescription
       identityName: identity.name
+      allowedIps: storage.?allowedIps ?? []
     }
   }
 ]
