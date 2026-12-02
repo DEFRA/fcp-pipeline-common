@@ -77,7 +77,7 @@ resources:
       name: defra/fcp-pipeline-common
       endpoint: DEFRA-ADP
       type: github
-      # ref: refs/heads/branch-name
+      ref: refs/heads/feature/mm-separate-environment-promotion
 
 variables:
   - ${{ if ne(parameters.variableGroupName, '') }}:
