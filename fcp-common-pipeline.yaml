@@ -177,16 +177,6 @@ stages:
                       subscription: $(SubscriptionDEV)
                       acrName: $(AcrDEV)
 
-                  - template: /ado-pipeline/promote/build-helm.yaml
-                    parameters:
-                      subscription: $(SubscriptionPRE)
-                      acrName: $(AcrPRE)
-
-                  - template: /ado-pipeline/promote/build-helm.yaml
-                    parameters:
-                      subscription: $(SubscriptionPRD)
-                      acrName: $(AcrPRD)
-
                   - ${{ if eq(parameters.snd1Deployment, True) }}:
                       - template: /ado-pipeline/promote/build-helm.yaml
                         parameters:
@@ -211,18 +201,6 @@ stages:
                       dockerFilePath: ${{ parameters.dockerFilePath }}
                       subscription: $(SubscriptionDEV)
                       acrName: $(AcrDEV)
-
-                  - template: /ado-pipeline/promote/docker-build.yaml
-                    parameters:
-                      dockerFilePath: ${{ parameters.dockerFilePath }}
-                      subscription: $(SubscriptionPRE)
-                      acrName: $(AcrPRE)
-
-                  - template: /ado-pipeline/promote/docker-build.yaml
-                    parameters:
-                      dockerFilePath: ${{ parameters.dockerFilePath }}
-                      subscription: $(SubscriptionPRD)
-                      acrName: $(AcrPRD)
 
                   - ${{ if eq(parameters.snd1Deployment, True) }}:
                       - template: /ado-pipeline/promote/docker-build.yaml
@@ -799,6 +777,17 @@ stages:
                 steps:
                   - checkout: self
                   - checkout: FcpPipelineCommon
+                  
+                  - template: /ado-pipeline/promote/docker-build.yaml
+                    parameters:
+                      dockerFilePath: ${{ parameters.dockerFilePath }}
+                      subscription: $(SubscriptionPRE)
+                      acrName: $(AcrPRE)
+                  - template: /ado-pipeline/promote/docker-build.yaml
+                    parameters:
+                      dockerFilePath: ${{ parameters.dockerFilePath }}
+                      subscription: $(SubscriptionPRD)
+                      acrName: $(AcrPRD)
                   - template: /ado-pipeline/provision/resources-provisioning.yaml
                     parameters:
                       subscription: $(SubscriptionPRE)
@@ -905,6 +894,15 @@ stages:
                 steps:
                   - checkout: self
                   - checkout: FcpPipelineCommon
+                  - template: /ado-pipeline/promote/build-helm.yaml
+                    parameters:
+                      subscription: $(SubscriptionPRD)
+                      acrName: $(AcrPRD)
+                  - template: /ado-pipeline/promote/docker-build.yaml
+                    parameters:
+                      dockerFilePath: ${{ parameters.dockerFilePath }}
+                      subscription: $(SubscriptionPRD)
+                      acrName: $(AcrPRD)
                   - template: /ado-pipeline/provision/resources-provisioning.yaml
                     parameters:
                       subscription: $(SubscriptionPRD)
