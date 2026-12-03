@@ -81,7 +81,7 @@ resources:
       name: defra/fcp-pipeline-common
       endpoint: DEFRA-ADP
       type: github
-      ref: refs/heads/branch-name
+      ref: refs/heads/feat/PL-1225-storage-account-ip-whitelist
 
 variables:
   - ${{ if ne(parameters.variableGroupName, '') }}:
