@@ -8,6 +8,10 @@ parameters:
   - name: npmLegacyPeerDeps
     type: boolean
     default: false
+  - name: nodeVersion
+    displayName: NodeJS Version
+    type: string
+    default: 22.x
   - name: dockerFilePath
     type: string
     default: Dockerfile
@@ -142,6 +146,8 @@ stages:
             parameters:
               npmLegacyPeerDeps: ${{ parameters.npmLegacyPeerDeps }}
               failOnThreshold: ${{ parameters.failOnThreshold }}
+              ${{ if eq(parameters.appFrameworkType, 'nodejs') }}:
+                frameworkVersion: ${{ parameters.nodeVersion }}
 
   - stage: Promote
     displayName: 'Promote'
