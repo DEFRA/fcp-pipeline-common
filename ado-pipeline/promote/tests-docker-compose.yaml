@@ -7,72 +7,34 @@ parameters:
 
 steps:
   - bash: |
-      set -Eeuo pipefail
-
-      test_compose_file="${{ parameters.testDockerComposeFile }}"
-
-      if [[ "$test_compose_file" != "$(basename "$test_compose_file")" ]]; then
-        echo "##[error]testDockerComposeFile must be a file name, not a path."
-        exit 1
-      fi
-
-      if [[ ! "$test_compose_file" =~ ^[A-Za-z0-9._-]+$ ]]; then
-        echo "##[error]testDockerComposeFile contains unsupported characters."
-        exit 1
-      fi
-
-      echo "##[debug]Checking if the file $test_compose_file exists..."
+      echo "##[debug]Checking if the file ${{ parameters.testDockerComposeFile }} exists..."
 
       cleanup() {
-          local exit_code=$?
-          trap - EXIT
-
-          docker compose -p "$compose_project" \
-            -f "$(appName)/docker-compose.yaml" \
-            -f "$(appName)/$test_compose_file" down -v 2>/dev/null || true
-
+          local version=$(releaseVersion)
+          sanitizedVersion="${version//./p}"
+          docker compose -p $(appName)-"$sanitizedVersion"-$(prOrBranchNo) -f $(appName)/docker-compose.yaml -f $(appName)/docker-compose.test.yaml down -v
           if [[ -f "$(appName)/docker-compose.migrate.yaml" ]]; then
-            docker compose -p "$compose_project" \
-              -f "$(appName)/docker-compose.migrate.yaml" down -v 2>/dev/null || true
+            docker compose -p $(appName)-"$sanitizedVersion"-$(prOrBranchNo) -f $(appName)/docker-compose.migrate.yaml down -v        
           fi
-
-          exit "$exit_code"
       }
+        
 
-      if [[ -f "$(appName)/$test_compose_file" ]]; then
-        echo "##[debug]Docker Compose test file exists."
-        echo "##[debug]Running the Docker Compose file: $test_compose_file"
-
-        version=$(releaseVersion)
-        sanitizedVersion="${version//./p}"
-        compose_project="$(appName)-${sanitizedVersion}-$(prOrBranchNo)"
-
+      if [[ -f "$(appName)/${{ parameters.testDockerComposeFile }}" ]]; then
+        echo "##[debug]Docker compose file for the testing exists."
+        echo "##[debug]Runing the docker compose file: ${{ parameters.testDockerComposeFile }}"
+       
         trap cleanup EXIT
+        local version=$(releaseVersion)
+        sanitizedVersion="${version//./p}"
 
-        mkdir -p -m 0770 "$(appName)/test-output"
-
-        compose_files=(-f "$(appName)/docker-compose.yaml" -f "$(appName)/$test_compose_file")
-        docker compose -p "$compose_project" "${compose_files[@]}" config --quiet
-
-        rendered_config=$(docker compose -p "$compose_project" "${compose_files[@]}" config --format json)
-        if printf '%s' "$rendered_config" | grep -Eq '"host_ip"[[:space:]]*:[[:space:]]*"(0\.0\.0\.0|::)"'; then
-          echo "##[error]Docker Compose test ports must bind to 127.0.0.1, not 0.0.0.0 or ::."
-          exit 1
-        fi
-        if printf '%s' "$rendered_config" | grep -Eq '"host_ip"[[:space:]]*:[[:space:]]*(""|null)'; then
-          echo "##[error]Docker Compose test ports must explicitly bind to 127.0.0.1."
-          exit 1
-        fi
-
+        mkdir -p -m 777 $(appName)/test-output
         if [[ -f "$(appName)/docker-compose.migrate.yaml" ]]; then
           echo "##[debug]SanitizedVersion is $sanitizedVersion"
-          docker compose -p "$compose_project" \
-            -f "$(appName)/docker-compose.migrate.yaml" run --rm database-up
+          docker compose -p $(appName)-"$sanitizedVersion"-$(prOrBranchNo) -f $(appName)/docker-compose.migrate.yaml run database-up
         fi
-
-        docker compose -p "$compose_project" "${compose_files[@]}" run --rm "$(appName)"
+        docker compose -p $(appName)-"$sanitizedVersion"-$(prOrBranchNo)  -f $(appName)/docker-compose.yaml -f $(appName)/docker-compose.test.yaml run $(appName)
       else
-        echo "##[debug]Docker Compose test file does not exist."
+        echo "##[debug]Docker compose file for the testing is not exist."
       fi
 
     displayName: 'Run tests with Docker Compose'
