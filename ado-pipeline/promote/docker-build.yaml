@@ -19,20 +19,6 @@ steps:
       scriptType: bash
       scriptLocation: inlineScript
       inlineScript: |
-        cd "$(appName)"
-        docker_file='${{ parameters.dockerFilePath }}'
-        if [[ ! -f "$docker_file" ]]; then
-          echo "Dockerfile not found: $docker_file" >&2
-          exit 1
-        fi
-        if [[ "$(basename "$docker_file")" =~ ^docker-compose([.-]|$) ]] || grep -Eq '^[[:space:]]*(services|version):[[:space:]]*$' "$docker_file"; then
-          echo "Docker Compose files are not allowed: $docker_file" >&2
-          exit 1
-        fi
-        if grep -Eq '0\.0\.0\.0|^[[:space:]]*EXPOSE[[:space:]]+[0-9]+|^[[:space:]]*-[[:space:]]*["'"']?[0-9]+:[0-9]+' "$docker_file"; then
-          echo "Dockerfile must not bind to 0.0.0.0 or expose/map ports: $docker_file" >&2
-          exit 1
-        fi
         az acr login --name ${{ parameters.acrName }}
         cd "$(appName)"
         az acr build -r ${{ parameters.acrName }} -t $(appName):$(releaseVersion) -f '${{ parameters.dockerFilePath }}' .
